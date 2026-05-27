@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welcome to Firebase Hosting</title>
+  <script defer src="/__/firebase/12.13.0/firebase-app-compat.js"></script>
+  <script defer src="/__/firebase/12.13.0/firebase-auth-compat.js"></script>
+  <script defer src="/__/firebase/12.13.0/firebase-firestore-compat.js"></script>
+  <script defer src="/__/firebase/init.js?useEmulator=true"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.slim.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+  <style media="screen">
+    body {
+      background: #ECEFF1;
+      color: rgba(0, 0, 0, 0.87);
+      font-family: Roboto, Helvetica, Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    #message {
+      background: white;
+      max-width: 960px;
+      margin: 100px auto 16px;
+      padding: 32px 24px;
+      border-radius: 3px;
+    }
+
+    #message h2 {
+      color: #ffa100;
+      font-weight: bold;
+      font-size: 16px;
+      margin: 0 0 8px;
+    }
+
+    #message h1 {
+      font-size: 22px;
+      font-weight: 300;
+      color: rgba(0, 0, 0, 0.6);
+      margin: 0 0 16px;
+    }
+
+    #message p {
+      line-height: 140%;
+      margin: 16px 0 24px;
+      font-size: 14px;
+    }
+
+    #message a {
+      display: block;
+      text-align: center;
+      background: #039be5;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: white;
+      padding: 16px;
+      border-radius: 4px;
+    }
+
+    #message,
+    #message a {
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+    }
+
+    #load {
+      color: rgba(0, 0, 0, 0.4);
+      text-align: center;
+      font-size: 13px;
+    }
+
+    @media (max-width: 600px) {
+
+      body,
+      #message {
+        margin-top: 0;
+        background: white;
+        box-shadow: none;
+      }
+
+      body {
+        border-top: 16px solid #ffa100;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="message" class="container">
+    <h2>Welcome</h2>
+    <h1>Car List</h1>
+    <p>오신것을 환영합니다.</p>
+
+    <button type="button" data-toggle="modal" data-target="#carModal" >
+      새 자동차 등록하기
+    </button>
+
+    <hr>
+    
+    <table id="carList" border="1" class="table table-hover">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>NAME</th>
+          <th>PRICE</th>
+          <th>COMPANY</th>
+          <th>YEAR</th>
+          <th>수정</th>
+          <th>삭제</th>
+        </tr>
+      </thead>
+      <tbody id="carListBody"></tbody>
+    </table>
+  </div>
+
+
+  <div class="modal fade" id="carModal">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        
+        <div class="modal-header">
+          <h4 class="modal-title">자동차 정보 등록</h4>
+          <button type="button" data-dismiss="modal" class="close">&times;</button>
+        </div>
+        
+        <div class="modal-body">
+          <form action="" id="newCar">
+            <input type="hidden" name="id" value="">
+            <fieldset>
+              <legend>새 자동차 정보 등록</legend>
+              <table class="table table-borderless">
+                <tr>
+                  <th>NAME</th>
+                  <td><input type="text" name="name" class="form-control" value="G80"></td>
+                </tr>
+                <tr>
+                  <th>PRICE</th>
+                  <td><input type="text" name="price" class="form-control" value="5900"></td>
+                </tr>
+                <tr>
+                  <th>COMPANY</th>
+                  <td><input type="text" name="company" class="form-control" value="GENESIS"></td>
+                </tr>
+                <tr>
+                  <th>YEAR</th>
+                  <td><input type="text" name="year" class="form-control" value="2024"></td>
+                </tr>
+                <tr>
+                  <td colspan="2" class="text-right">
+                    <input data-btn-type="save" data-id="" type="submit"  value="등록">
+                  </td>
+                </tr>
+              </table>
+            </fieldset>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        let app = firebase.app();
+        let db = firebase.firestore();
+
+        window.deleteHandler = (target) => {
+          db.collection("cars").doc(target.dataset['id']).delete().then(() => {
+            console.log("Document successfully deleted!");
+            drawList();
+          }).catch((error) => {
+            console.error("Error removing document: ", error);
+          });
+        }
+
+        window.editHandler = (target) => {
+          console.log("data-id:", target.dataset['id']);
+          var docRef = db.collection("cars").doc(target.dataset['id']);
+          docRef.get().then((doc) => {
+            if (doc.exists) {
+              let form = document.getElementById("newCar");
+              let car = doc.data();
+              console.log("Document data:", car);
+              form.name.value = car.name;
+              form.price.value = car.price;
+              form.company.value = car.company;
+              form.year.value = car.year;
+
+            
+              let submitBtn = document.querySelector('input[type=submit]');
+              submitBtn.value = "수정완료"
+              submitBtn.dataset.btnType = "edit";
+              submitBtn.dataset.id = target.dataset[`id`];
+
+           
+              $('#carModal').modal('show');
+            } else {
+              console.log("No such document!");
+            }
+          }).catch((error) => {
+            console.log("Error getting document:", error);
+          });
+        }
+
+        let carList = [];
+        function drawList() {
+          db.collection("cars").get().then((querySnapshot) => {
+            $('#carListBody').html("");
+            carList = [];
+            let rows = "";
+            querySnapshot.forEach((doc) => {
+              let car = doc.data();
+              car._id = doc.id;
+              carList.push(car);
+              rows += `<tr>
+                  <td>${car._id}</td>
+                  <td>${car.name}</td>
+                  <td>${car.price}</td>
+                  <td>${car.company}</td>
+                  <td>${car.year}</td>
+                  <td><button  data-id="${car._id}" onclick="editHandler(this)">수정</button></td>
+                  <td><button data-id="${car._id}" onclick="deleteHandler(this)">삭제</button></td>
+                </tr>`;
+            });
+            document.getElementById("carListBody").innerHTML = rows;
+          });
+        }
+        drawList();
+
+
+        let form = document.getElementById("newCar");
+        let saveFn = function (event) {
+          event.preventDefault();
+          let newCar = {
+            name: form.name.value,
+            price: form.price.value,
+            company: form.company.value,
+            year: form.year.value
+          }
+          db.collection("cars").add(newCar)
+            .then((docRef) => {
+              console.log("Document written with ID: ", docRef.id);
+              drawList();
+  
+              $('#carModal').modal('hide');
+            })
+            .catch((error) => {
+              console.error("Error adding document: ", error);
+            });
+        }
+        
+
+        let editFn = function (event) {
+          event.preventDefault();
+          let btn = event.target.querySelector("input[type=submit]");
+          let targetId = btn.dataset.id;
+
+          let updatedCar = {
+            name: form.name.value,
+            price: form.price.value,
+            company: form.company.value,
+            year: form.year.value
+          }
+
+          db.collection("cars").doc(targetId).update(updatedCar)
+            .then(() => {
+              console.log("수정 완료!");
+              drawList();
+  
+              $('#carModal').modal('hide');
+            })
+            .catch((error) => {
+              console.error("Error updating document: ", error);
+            });
+        }
+
+        form.onsubmit = function (event) {
+          event.preventDefault();
+          console.log("submit 버튼 눌렀다!");
+          let btn = event.target.querySelector("input[type=submit]");
+          if (btn.dataset['btnType'] == 'edit') {
+            editFn(event);
+            btn.dataset['btnType'] = 'save';
+            btn.value = "등록";
+          } else {
+            console.log("=====> 등록 기능 실행")
+            saveFn(event);
+            btn.dataset['btnType'] = 'save';
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    });
+  </script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDSAIEVR_5wKhw2gumkpYXm2urtIY47pYI",
+      authDomain: "study21.firebaseapp.com",
+      projectId: "study21",
+      storageBucket: "study21.appspot.com",
+      messagingSenderId: "422619551959",
+      appId: "1:422619551959:web:09862523b64bc6f9fdb892"
+    };
+
+    const app = initializeApp(firebaseConfig);
+  </script>
+</body>
+
+</html>
